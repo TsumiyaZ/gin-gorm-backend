@@ -2,48 +2,30 @@ package system
 
 import (
 	"log"
-	"os"
 
+	"go-api/config"
 	"go-api/controller"
+	"go-api/repository"
+	"go-api/service"
 
 	"github.com/gin-gonic/gin"
-	"github.com/joho/godotenv"
+	"gorm.io/gorm"
 )
 
-func StartServer() {
-	// โหลด Environment Variables จากไฟล์ .env
-	err := godotenv.Load()
-	if err != nil {
-		panic("Error loading .env file")
-	}
+func StartServer(cfg config.Config, db *gorm.DB) {
+	gin.SetMode(cfg.GinMode)
 
-	// ตั้งค่าโหมดการทำงานของ Gin (เช่น debug หรือ release)
-	gin.SetMode(os.Getenv("GIN_MODE"))
+	userRepo := repository.NewUserRepository(db)
+	authRepo := repository.NewAuthenticationRepository(db)
 
-	// เริ่มใช้งาน Gin Router
-	router := gin.Default()
-	// ปิดคำเตือนเรื่อง Trusted Proxies เพื่อความปลอดภัย
-	router.SetTrustedProxies(nil)
+	userService := service.NewUserService(userRepo)
+	authService := service.NewUserAuthenService(userRepo, authRepo)
 
-	// สร้าง Route แบบง่ายๆ เอาไว้เทสระบบ
-	router.GET("/ping", ping)
-	// สร้าง Route สำหรับการ Authenticate
-	controller.AuthController(router)
-	controller.UserController(router)
+	userController := controller.NewUserController(userService)
+	authController := controller.NewAuthController(authService)
 
-	// ดึงพอร์ตที่ต้องการใช้งาน
-	port := os.Getenv("SERVER_PORT")
-	if port == "" {
-		port = "8080"
-	}
+	router := setupRouter(userController, authController)
 
-	log.Printf("Server is running on port %s", port)
-	router.Run(":" + port)
-}
-
-// ฟังก์ชันตอบกลับหน้าต่างแชทเพื่อตรวจสอบสถานะเซิร์ฟเวอร์
-func ping(c *gin.Context) {
-	c.JSON(200, gin.H{
-		"message": "pong",
-	})
+	log.Printf("Server is running on port %s", cfg.ServerPort)
+	router.Run(":" + cfg.ServerPort)
 }

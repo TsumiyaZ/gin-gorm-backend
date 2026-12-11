@@ -8,18 +8,17 @@ import (
 	"github.com/jinzhu/copier"
 )
 
-func AuthController(router *gin.Engine) {
-	routes := router.Group("/auth")
-	{
-		routes.POST("/login", login)
+type AuthController struct {
+	authService service.UserAuthenService
+}
+
+func NewAuthController(authService service.UserAuthenService) *AuthController {
+	return &AuthController{
+		authService: authService,
 	}
 }
 
-
-
-func login(c *gin.Context) {
-	userAuthService := service.NewUserAuthenService()
-
+func (ctrl *AuthController) Login(c *gin.Context) {
 	var loginData struct {
 		Email    string `json:"email" binding:"required"`
 		Password string `json:"password" binding:"required"`
@@ -30,16 +29,14 @@ func login(c *gin.Context) {
 		return
 	}
 
-	user, err := userAuthService.Login(loginData.Email, loginData.Password)
+	user, err := ctrl.authService.Login(c.Request.Context(), loginData.Email, loginData.Password)
 	if err != nil {
 		c.JSON(401, gin.H{"error": err.Error()})
 		return
 	}
 
 	userInfo := dto.UserInfo{}
-
-	copier.Copy(&userInfo, &user)
-
+	copier.Copy(&userInfo, user)
 	userInfo.SetFullName(user.FirstName, user.LastName)
 
 	c.JSON(200, userInfo)

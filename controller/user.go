@@ -8,25 +8,30 @@ import (
 	"github.com/jinzhu/copier"
 )
 
-func UserController(router *gin.Engine) {
-	routes := router.Group("/users")
-	{
-		routes.GET("/email/:email", GetUserByEmail)
+type UserController struct {
+	userService service.UserService
+}
+
+func NewUserController(userService service.UserService) *UserController {
+	return &UserController{
+		userService: userService,
 	}
 }
 
-func GetUserByEmail(c *gin.Context) {
-	userService := service.NewUser()
+func (ctrl *UserController) GetUserByEmail(c *gin.Context) {
 	email := c.Param("email")
 
-	user, err := userService.GetUserByEmail(email)
+	user, err := ctrl.userService.GetUserByEmail(
+		c.Request.Context(),
+		email,
+	)
 	if err != nil {
 		c.JSON(404, gin.H{"error": err.Error()})
 		return
 	}
 
 	userInfo := dto.UserInfo{}
-	copier.Copy(&userInfo, &user)
+	copier.Copy(&userInfo, user)
 	userInfo.SetFullName(user.FirstName, user.LastName)
 
 	c.JSON(200, userInfo)

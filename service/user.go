@@ -1,23 +1,27 @@
 package service
 
 import (
+	"context"
 	"go-api/model/entity"
 	"go-api/repository"
 )
 
-type userService struct{}
+type userService struct {
+	userRepo repository.UserRepository
+}
 
 type UserService interface {
-	GetUserByEmail(email string) (*entity.User, error)
+	GetUserByEmail(ctx context.Context, email string) (*entity.User, error)
 }
 
-func NewUser() UserService {
-	return &userService{}
+func NewUserService(userRepo repository.UserRepository) UserService {
+	return &userService{
+		userRepo: userRepo,
+	}
 }
 
-func (s *userService) GetUserByEmail(email string) (*entity.User, error) {
-	userRepo := repository.NewUserRepository()
-	user, err := userRepo.GetUserByEmail(email)
+func (s *userService) GetUserByEmail(ctx context.Context, email string) (*entity.User, error) {
+	user, err := s.userRepo.GetUserByEmail(ctx, email)
 	if err != nil {
 		return nil, err
 	}
