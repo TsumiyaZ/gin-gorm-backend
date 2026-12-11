@@ -4,6 +4,8 @@ import (
 	"log"
 	"os"
 
+	"go-api/controller"
+
 	"github.com/gin-gonic/gin"
 	"github.com/joho/godotenv"
 )
@@ -22,16 +24,18 @@ func StartServer() {
 	router := gin.Default()
 	// ปิดคำเตือนเรื่อง Trusted Proxies เพื่อความปลอดภัย
 	router.SetTrustedProxies(nil)
-	
+
 	// สร้าง Route แบบง่ายๆ เอาไว้เทสระบบ
 	router.GET("/ping", ping)
+	// สร้าง Route สำหรับการ Authenticate
+	controller.AuthController(router)
 
 	// ดึงพอร์ตที่ต้องการใช้งาน
 	port := os.Getenv("SERVER_PORT")
 	if port == "" {
 		port = "8080"
 	}
-	
+
 	log.Printf("Server is running on port %s", port)
 	router.Run(":" + port)
 }
