@@ -15,6 +15,8 @@ func AuthController(router *gin.Engine) {
 	}
 }
 
+
+
 func login(c *gin.Context) {
 	userAuthService := service.NewUserAuthenService()
 

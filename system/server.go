@@ -29,6 +29,7 @@ func StartServer() {
 	router.GET("/ping", ping)
 	// สร้าง Route สำหรับการ Authenticate
 	controller.AuthController(router)
+	controller.UserController(router)
 
 	// ดึงพอร์ตที่ต้องการใช้งาน
 	port := os.Getenv("SERVER_PORT")
