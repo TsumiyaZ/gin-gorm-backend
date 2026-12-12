@@ -21,6 +21,7 @@ type SessionRepository interface {
 	AddSession(ctx context.Context, userID int32, refreshToken string, userAgent string, ipAddress string, expiresAt time.Time) error
 	FindByHash(ctx context.Context, hash string) (*entity.Session, error)
 	FindByHashForUpdate(ctx context.Context, hash string) (*entity.Session, error)
+	IsActive(ctx context.Context, hash string) (bool, error)
 	Revoke(ctx context.Context, sessionID int32) error
 	RevokeAllByUser(ctx context.Context, userID int32) error
 }
@@ -76,6 +77,21 @@ func (s *sessionRepository) findByHash(ctx context.Context, hash string, forUpda
 		do = do.Clauses(clause.Locking{Strength: "UPDATE"})
 	}
 	return do.First()
+}
+
+func (s *sessionRepository) IsActive(ctx context.Context, hash string) (bool, error) {
+	q := s.q.Session
+	count, err := q.WithContext(ctx).
+		Where(
+			q.RefreshTokenHash.Eq(hash),
+			q.RevokedAt.IsNull(),
+			q.ExpiresAt.Gt(time.Now().UTC()),
+		).
+		Count()
+	if err != nil {
+		return false, err
+	}
+	return count > 0, nil
 }
 
 func (s *sessionRepository) Revoke(ctx context.Context, sessionID int32) error {

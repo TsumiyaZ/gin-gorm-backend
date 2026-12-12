@@ -25,7 +25,7 @@ func StartServer(cfg config.Config, db *gorm.DB) {
 	userController := controller.NewUserController(userService)
 	authController := controller.NewAuthController(authService)
 
-	router := setupRouter(userController, authController)
+	router := setupRouter(userController, authController, sessionRepo)
 
 	log.Printf("Server is running on port %s", cfg.ServerPort)
 	router.Run(":" + cfg.ServerPort)

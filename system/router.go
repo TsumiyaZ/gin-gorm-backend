@@ -2,6 +2,7 @@ package system
 
 import (
 	"go-api/controller"
+	"go-api/repository"
 	"go-api/utils"
 	"time"
 
@@ -12,6 +13,7 @@ import (
 func setupRouter(
 	userController *controller.UserController,
 	authController *controller.AuthController,
+	sessionRepo repository.SessionRepository,
 ) *gin.Engine {
 	router := gin.Default()
 	router.SetTrustedProxies(nil)
@@ -31,7 +33,7 @@ func setupRouter(
 		"/auth/logout",
 	}
 
-	router.Use(utils.AuthMiddleware(publicPaths))
+	router.Use(utils.AuthMiddleware(publicPaths, sessionRepo.IsActive))
 
 	router.GET("/ping", ping)
 

@@ -1,6 +1,7 @@
 package utils
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
@@ -16,7 +17,9 @@ import (
 	"github.com/google/uuid"
 )
 
-func AuthMiddleware(public []string) gin.HandlerFunc {
+type SessionChecker func(ctx context.Context, sessionKey string) (bool, error)
+
+func AuthMiddleware(public []string, checkSession SessionChecker) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		for _, path := range public {
 			if c.Request.URL.Path == path {
@@ -56,6 +59,18 @@ func AuthMiddleware(public []string) gin.HandlerFunc {
 			return
 		}
 
+		sessionKey, _ := claims["sid"].(string)
+		if sessionKey == "" {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "Invalid token"})
+			return
+		}
+
+		active, err := checkSession(c.Request.Context(), sessionKey)
+		if err != nil || !active {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "Session revoked or expired"})
+			return
+		}
+
 		c.Set("user_id", claims["user_id"])
 		log.Println("Authenticated user ID:", fmt.Sprintf("%v", claims["user_id"]))
 
@@ -84,18 +99,6 @@ func GenerateTokenPair(userID string) (string, string, time.Time, error) {
 	accessJTI := uuid.NewString()
 	refreshJTI := uuid.NewString()
 
-	atClaims := jwt.MapClaims{
-		"user_id": userID,
-		"type":    "access",
-		"jti":     accessJTI,
-		"exp":     time.Now().Add(time.Duration(jwtExpHrs) * time.Hour).Unix(),
-	}
-	at := jwt.NewWithClaims(jwt.SigningMethodHS256, atClaims)
-	accessToken, err := at.SignedString(jwtSecret)
-	if err != nil {
-		return "", "", time.Time{}, err
-	}
-
 	rtClaims := jwt.MapClaims{
 		"user_id": userID,
 		"type":    "refresh",
@@ -104,6 +107,19 @@ func GenerateTokenPair(userID string) (string, string, time.Time, error) {
 	}
 	rt := jwt.NewWithClaims(jwt.SigningMethodHS256, rtClaims)
 	refreshToken, err := rt.SignedString(jwtRefreshSecret)
+	if err != nil {
+		return "", "", time.Time{}, err
+	}
+
+	atClaims := jwt.MapClaims{
+		"user_id": userID,
+		"type":    "access",
+		"sid":     HashToken(refreshToken),
+		"jti":     accessJTI,
+		"exp":     time.Now().Add(time.Duration(jwtExpHrs) * time.Hour).Unix(),
+	}
+	at := jwt.NewWithClaims(jwt.SigningMethodHS256, atClaims)
+	accessToken, err := at.SignedString(jwtSecret)
 	if err != nil {
 		return "", "", time.Time{}, err
 	}
