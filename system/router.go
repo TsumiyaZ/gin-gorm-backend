@@ -2,6 +2,7 @@ package system
 
 import (
 	"go-api/controller"
+	"go-api/utils"
 	"time"
 
 	"github.com/gin-contrib/cors"
@@ -24,11 +25,21 @@ func setupRouter(
 		MaxAge:           12 * time.Hour,
 	}))
 
+	publicPaths := []string{
+		"/auth/login",
+		"/auth/refresh",
+		"/auth/logout",
+	}
+
+	router.Use(utils.AuthMiddleware(publicPaths))
+
 	router.GET("/ping", ping)
 
 	auth := router.Group("/auth")
 	{
 		auth.POST("/login", authController.Login)
+		auth.POST("/refresh", authController.Refresh)
+		auth.POST("/logout", authController.Logout)
 	}
 
 	users := router.Group("/users")

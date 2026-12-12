@@ -17,9 +17,10 @@ func StartServer(cfg config.Config, db *gorm.DB) {
 
 	userRepo := repository.NewUserRepository(db)
 	authRepo := repository.NewAuthenticationRepository(db)
+	sessionRepo := repository.NewSessionRepository(db)
 
 	userService := service.NewUserService(userRepo)
-	authService := service.NewUserAuthenService(userRepo, authRepo)
+	authService := service.NewUserAuthenService(userRepo, authRepo, sessionRepo)
 
 	userController := controller.NewUserController(userService)
 	authController := controller.NewAuthController(authService)
