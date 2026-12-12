@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CORS Playground — go-api</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="bg-orbs" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">CORS</div>
+      <div>
+        <h1>CORS Playground</h1>
+        <p class="subtitle">ทดสอบ Cross-Origin Resource Sharing กับ go-api (Gin) ที่พอร์ต 8888</p>
+      </div>
+    </div>
+    <div class="origin-badge" id="originBadge">origin: —</div>
+  </header>
+
+  <main class="layout">
+    <aside class="panel settings">
+      <h2>Settings</h2>
+
+      <label class="field">
+        <span>API base URL</span>
+        <input id="apiBase" type="url" value="http://localhost:8888" spellcheck="false" autocomplete="off" />
+      </label>
+      <p class="microcopy" id="originCompare"></p>
+
+      <label class="field">
+        <span>Credentials mode</span>
+        <select id="credentials">
+          <option value="omit" selected>omit (ค่าเริ่มต้น)</option>
+          <option value="same-origin">same-origin</option>
+          <option value="include">include (ส่ง cookie / auth)</option>
+        </select>
+      </label>
+
+      <label class="field">
+        <span>Timeout (ms)</span>
+        <input id="timeout" type="number" min="1000" step="500" value="8000" />
+      </label>
+
+      <div class="callout" id="fileWarning" hidden>
+        ถูกเปิดด้วย <code>file://</code> ทำให้ origin เป็น <code>null</code> — ให้เสิร์ฟโฟลเดอร์นี้ผ่าน HTTP แทน (ดูวิธีใน README.md)
+      </div>
+
+      <details class="server-config">
+        <summary>CORS config ฝั่ง server (system/router.go)</summary>
+        <pre>router.Use(cors.New(cors.Config{
+    AllowOrigins:     []string{"*"},
+    AllowMethods:     []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
+    AllowHeaders:     []string{"Origin", "Content-Type", "Authorization"},
+    ExposeHeaders:    []string{"Content-Length"},
+    AllowCredentials: false,
+    MaxAge:           12 * time.Hour,
+}))</pre>
+        <p class="microcopy">
+          ลองแก้ค่านี้แล้วรีสตาร์ท API เพื่อดูว่า test ไหนผ่าน/ไม่ผ่าน
+        </p>
+      </details>
+    </aside>
+
+    <section class="panel playground">
+      <div class="section-head">
+        <h2>Test cases</h2>
+        <div class="actions">
+          <button id="btnRunAll" class="btn ghost" type="button">Run all</button>
+          <button id="btnClear" class="btn ghost" type="button">Clear log</button>
+        </div>
+      </div>
+      <div class="tests" id="tests"></div>
+    </section>
+
+    <section class="panel log-panel">
+      <div class="section-head">
+        <h2>Result log</h2>
+        <span class="pill" id="logCount">0</span>
+      </div>
+      <div class="log" id="log">
+        <div class="empty">ยังไม่มีผลลัพธ์ — กด “Run test” เพื่อเริ่มทดสอบ</div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    หน้านี้ต้องถูกเสิร์ฟจาก origin หนึ่ง (เช่น <code>http://localhost:3000</code>) แล้วยิงไปอีก origin หนึ่ง
+    (<code>http://localhost:8888</code>) จึงจะถือว่าเป็น cross-origin
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
