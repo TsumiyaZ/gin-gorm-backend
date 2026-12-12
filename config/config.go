@@ -7,7 +7,6 @@ import (
 	"github.com/joho/godotenv"
 )
 
-// Config เก็บค่าตั้งต้นทั้งหมดที่อ่านจากไฟล์ .env
 type Config struct {
 	ServerPort string
 	GinMode    string
@@ -19,9 +18,7 @@ type Config struct {
 	DBName     string
 }
 
-// Load โหลด .env ครั้งเดียวตอนเริ่มโปรแกรม แล้วคืนค่า Config
 func Load() (Config, error) {
-	// โหลด Environment Variables จากไฟล์ .env
 	err := godotenv.Load()
 	if err != nil {
 		return Config{}, err
@@ -37,7 +34,6 @@ func Load() (Config, error) {
 		DBName:     os.Getenv("DB_NAME"),
 	}
 
-	// ถ้าไม่ได้ตั้งพอร์ตไว้ ให้ใช้ 8080
 	if cfg.ServerPort == "" {
 		cfg.ServerPort = "8080"
 	}
@@ -45,7 +41,6 @@ func Load() (Config, error) {
 	return cfg, nil
 }
 
-// DatabaseDSN ประกอบ connection string สำหรับ PostgreSQL
 func (c Config) DatabaseDSN() string {
 	return fmt.Sprintf(
 		"host=%s user=%s password=%s dbname=%s port=%s sslmode=disable TimeZone=Asia/Bangkok",

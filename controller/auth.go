@@ -26,7 +26,7 @@ func (ctrl *AuthController) Login(c *gin.Context) {
 
 	if err := c.ShouldBindJSON(&loginData); err != nil {
 		c.JSON(400, gin.H{"error": err.Error()})
-		return
+		return	
 	}
 
 	user, err := ctrl.authService.Login(c.Request.Context(), loginData.Email, loginData.Password)
